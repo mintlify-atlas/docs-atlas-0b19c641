@@ -1,0 +1,120 @@
+---
+title: "Tracking component render counts with react-reinspect"
+description: "Enable render counters to see how many times each component renders, distinguish committed renders from aborted attempts, and find unnecessary re-renders fast."
+---
+
+Render counters display a live badge on each inspectable component showing how many times it has rendered since the page loaded. You can count raw render attempts, only the renders that committed to the DOM, or both side by side — giving you two different windows into React's rendering behavior.
+
+## Render counter modes
+
+The `renderCounters` config option accepts one of four `RenderCounterMode` values:
+
+<AccordionGroup>
+  <Accordion title="'off' — disabled (default)">
+    Render counting is disabled. No badges are shown and no tracking overhead is incurred. This is the default.
+
+    ```tsx
+    const config: ReinspectConfig = {
+      enabled: import.meta.env.DEV,
+      renderCounters: 'off',
+    }
+    ```
+  </Accordion>
+  <Accordion title="'attempts' — all render attempts">
+    Counts every time React begins rendering a component, including cases where React bails out or discards the result (for example, during concurrent mode scheduling). The counter increments before React decides whether to commit.
+
+    Use `'attempts'` when you want to understand React's internal scheduler behavior or see how often React considers re-rendering a component.
+
+    ```tsx
+    const config: ReinspectConfig = {
+      enabled: import.meta.env.DEV,
+      renderCounters: 'attempts',
+    }
+    ```
+  </Accordion>
+  <Accordion title="'commits' — committed renders only">
+    Counts only the renders that React actually committed to the DOM — the renders that produced a visible change. Bailouts, aborted concurrent renders, and strict-mode double-invocations are not counted.
+
+    Use `'commits'` for performance profiling. A high commit count on a component that rarely changes is a strong signal of an unnecessary re-render.
+
+    ```tsx
+    const config: ReinspectConfig = {
+      enabled: import.meta.env.DEV,
+      renderCounters: 'commits',
+    }
+    ```
+
+    <Tip>
+      `'commits'` is the most actionable mode for performance work. It tells you exactly how many times a component updated the DOM, which maps directly to user-visible cost.
+    </Tip>
+  </Accordion>
+  <Accordion title="'both' — attempts and commits side by side">
+    Displays both counts in a single badge: `{attempts} attempts | {commits} commits`. The gap between the two numbers reveals how often React starts rendering a component but then discards the result.
+
+    Use `'both'` when you want to correlate scheduler behavior with actual DOM updates.
+
+    ```tsx
+    const config: ReinspectConfig = {
+      enabled: import.meta.env.DEV,
+      renderCounters: 'both',
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Enabling render counters
+
+Set `renderCounters` in your `ReinspectConfig`:
+
+```tsx
+import { ReinspectProvider, type ReinspectConfig } from 'react-reinspect'
+import 'react-reinspect/style.css'
+
+const config: ReinspectConfig = {
+  enabled: import.meta.env.DEV,
+  renderCounters: 'commits',
+}
+
+export function AppProviders({ children }: { children: React.ReactNode }) {
+  return <ReinspectProvider config={config}>{children}</ReinspectProvider>
+}
+```
+
+## Targeting specific components
+
+By default, render counters apply to all inspectable components. Use `countRendersForComponents` to limit counting to a named list of components. This reduces visual noise when you only care about a few suspects.
+
+```tsx
+const config: ReinspectConfig = {
+  enabled: import.meta.env.DEV,
+  renderCounters: 'commits',
+  countRendersForComponents: ['ProductCard', 'CartSummary', 'PriceDisplay'],
+}
+```
+
+Components not in the list still appear in the inspector but do not show a counter badge.
+
+<Note>
+  Component names must match exactly, including case. The name used is the function or class name as it appears in your source code — the same name shown in the component overlay label.
+</Note>
+
+## Using render counters to find unnecessary re-renders
+
+<Steps>
+  <Step title="Enable 'commits' mode">
+    Set `renderCounters: 'commits'` in your config. This counts only renders that update the DOM.
+  </Step>
+  <Step title="Interact with your app normally">
+    Perform the user action you want to profile — navigate to a page, open a modal, submit a form.
+  </Step>
+  <Step title="Look for high commit counts on stable components">
+    A component that should only render once (a header, a sidebar, a static card) but shows a count of 5 or 10 is re-rendering unnecessarily. Right-click it to inspect its props and trace the cause.
+  </Step>
+  <Step title="Switch to 'both' for deeper investigation">
+    If the commit count is high, switch to `renderCounters: 'both'` to see whether React is also making many aborted attempts. A large attempts-to-commits ratio can indicate excessive state churn higher up the tree.
+  </Step>
+</Steps>
+
+<Tip>
+  Use `'attempts'` mode to observe React's concurrent scheduling behavior. In React 18+ with Strict Mode enabled, you will see attempt counts roughly double the commit counts in development — this is expected and does not indicate a problem in production.
+</Tip>

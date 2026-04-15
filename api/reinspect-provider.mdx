@@ -1,0 +1,46 @@
+---
+title: "ReinspectProvider — context root for react-reinspect"
+description: "ReinspectProvider sets up the Reinspect context for your app. Wrap your component tree with it to enable inspection, live prop editing, and render counters."
+---
+
+`ReinspectProvider` sets up the Reinspect context for the component tree beneath it. It manages all inspector state — active mode, style overrides, render counter settings, and theme — and makes that state available to every instrumented component and to `useReinspect()`. Without this provider, no inspection features will activate.
+
+## Import
+
+```ts
+import { ReinspectProvider } from 'react-reinspect'
+```
+
+## Basic usage
+
+```tsx
+import { ReinspectProvider } from 'react-reinspect'
+
+export function AppProviders({ children }: { children: React.ReactNode }) {
+  return (
+    <ReinspectProvider config={{ enabled: import.meta.env.DEV }}>
+      {children}
+    </ReinspectProvider>
+  )
+}
+```
+
+## Props
+
+<ParamField body="config" type="ReinspectConfig">
+  Configuration object for the inspector. All fields are optional. When omitted, the inspector starts in its default state with inspection disabled. See [ReinspectConfig](/api/reinspect-config) for all available options.
+</ParamField>
+
+<ParamField body="children" type="ReactNode" required>
+  The component tree to instrument. Every component rendered inside `ReinspectProvider` can participate in inspection features.
+</ParamField>
+
+## Notes
+
+<Note>
+  `ReinspectProvider` must wrap the entire app root, or at minimum the subtree you want to inspect. Components rendered outside the provider boundary are not accessible to the inspector.
+</Note>
+
+<Note>
+  The library entrypoint (`react-reinspect`) already includes `'use client'` at the top of the file, so `ReinspectProvider` is compatible with Next.js App Router without any additional client boundary declarations.
+</Note>

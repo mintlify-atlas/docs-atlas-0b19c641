@@ -1,0 +1,97 @@
+---
+title: "Controlling which components react-reinspect can see"
+description: "Use the inspectMode config option to decide whether react-reinspect tracks only wrapped components, all first-party code, or every component on the page."
+---
+
+`inspectMode` controls the scope of components react-reinspect will track and display boundaries for. The three available values let you balance precision against coverage — from a hand-curated set of wrapped components all the way to every component on the page, including third-party libraries.
+
+## The three inspect modes
+
+<Tabs>
+  <Tab title="wrapped (default)">
+    Only components explicitly registered with react-reinspect are tracked. A component is registered when you wrap it manually with `withReinspect()` or when the auto-discover build plugin transforms it at compile time.
+
+    This is the most focused option. You see exactly the components you care about, with no noise from framework internals or third-party code.
+
+    ```tsx
+    import { ReinspectProvider } from 'react-reinspect'
+
+    <ReinspectProvider config={{ enabled: import.meta.env.DEV, inspectMode: 'wrapped' }}>
+      {children}
+    </ReinspectProvider>
+    ```
+
+    <Note>
+      `'wrapped'` is the default when you have not installed an auto-discover plugin. Without a plugin, you must call `withReinspect()` on each component yourself.
+    </Note>
+  </Tab>
+  <Tab title="first-party">
+    All components defined in your own source code are tracked, regardless of whether they were manually wrapped. This is the default scope used by the auto-discover build plugins.
+
+    Use this mode when you want full visibility into your app without wrapping every component by hand.
+
+    ```tsx
+    import { ReinspectProvider } from 'react-reinspect'
+
+    <ReinspectProvider config={{ enabled: import.meta.env.DEV, inspectMode: 'first-party' }}>
+      {children}
+    </ReinspectProvider>
+    ```
+
+    <Tip>
+      When you use the auto-discover plugin, all transformed components are registered as wrapped. You can use `'wrapped'` mode (the default) to see just those components, or set `'first-party'` to filter by scope rather than registration status.
+    </Tip>
+  </Tab>
+  <Tab title="all">
+    Every React component on the page is tracked: your own code, any UI libraries you use, and React internals.
+
+    Use this mode when you need to understand how a third-party component is interacting with your own — for example, to see whether a library wrapper is causing extra renders.
+
+    ```tsx
+    import { ReinspectProvider } from 'react-reinspect'
+
+    <ReinspectProvider config={{ enabled: import.meta.env.DEV, inspectMode: 'all' }}>
+      {children}
+    </ReinspectProvider>
+    ```
+
+    <Warning>
+      `'all'` mode can be noisy. Libraries often render many small internal components, which will all appear as overlay borders. Start with `'first-party'` and switch to `'all'` only when you need the extra visibility.
+    </Warning>
+  </Tab>
+</Tabs>
+
+## Setting inspectMode in config
+
+Pass `inspectMode` as part of your `ReinspectConfig` object:
+
+```tsx
+import { ReinspectProvider, type ReinspectConfig } from 'react-reinspect'
+import 'react-reinspect/style.css'
+
+const config: ReinspectConfig = {
+  enabled: import.meta.env.DEV,
+  inspectMode: 'first-party',
+}
+
+export function AppProviders({ children }: { children: React.ReactNode }) {
+  return <ReinspectProvider config={config}>{children}</ReinspectProvider>
+}
+```
+
+## How auto-discover plugins interact with inspect modes
+
+The Vite and Next.js auto-discover plugins transform your source files at build time so that every component in your own code is registered with react-reinspect — equivalent to calling `withReinspect()` on each one. The plugins register components under the `'first-party'` scope.
+
+When `inspectMode` is `'wrapped'` and the plugin is active, all plugin-transformed components are visible because they were registered as wrapped. When `inspectMode` is `'first-party'`, all transformed components are visible by scope. In both cases, third-party components remain hidden unless you switch to `'all'`.
+
+| Plugin active | `inspectMode` | Components visible |
+|---|---|---|
+| No | `'wrapped'` | Only components wrapped manually with `withReinspect()` |
+| Yes | `'wrapped'` | All plugin-transformed components + any manually wrapped |
+| Yes | `'first-party'` | All plugin-transformed components |
+| Any | `'all'` | Every component on the page |
+
+<Tip>
+  You can change `inspectMode` at runtime using the **Reinspect settings** panel without restarting your dev server. Changes take effect after the next page interaction.
+</Tip>

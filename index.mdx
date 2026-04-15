@@ -1,97 +1,84 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "react-reinspect: Visual Runtime Inspector for React"
+description: "react-reinspect lets you inspect React component boundaries, edit style props live, and track rerenders — all in your running app without touching source code."
 ---
 
-## Setting up
+react-reinspect is a developer tool that overlays your running React app with component boundaries, letting you right-click any component to inspect its props, tweak CSS in real-time, and monitor render counts — all without modifying your source code or leaving the browser.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get react-reinspect running in your app in under 5 minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Vite Setup" icon="bolt" href="/setup/vite">
+    Configure auto-discovery for Vite projects with the built-in plugin.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Next.js Setup" icon="layer-group" href="/setup/nextjs">
+    Add react-reinspect to your Next.js app with webpack auto-discovery.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/reinspect-provider">
+    Full reference for ReinspectProvider, withReinspect, and all config options.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What you can do with react-reinspect
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Component boundaries" icon="vector-square">
+    See the outline of every React component rendered on screen. Understand your component tree at a glance without opening DevTools.
+  </Card>
+  <Card title="Live prop editing" icon="sliders">
+    Right-click any component to open an inspector panel. Edit CSS style props — colors, spacing, typography — and see changes instantly.
+  </Card>
+  <Card title="Render counters" icon="chart-bar">
+    Track how many times each component renders. Count render attempts, committed renders, or both to find performance issues fast.
+  </Card>
+  <Card title="Inspect mode control" icon="filter">
+    Choose whether to inspect wrapped-only components, all first-party code, or every component including third-party libraries.
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Getting started
 
-## Need inspiration?
+<Steps>
+  <Step title="Install the package">
+    Add react-reinspect to your project using your package manager of choice.
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    ```bash
+    pnpm add react-reinspect
+    ```
+  </Step>
+  <Step title="Wrap your app root">
+    Add `ReinspectProvider` to your app's root component. Gate it to dev mode so it never ships to production.
+
+    ```tsx
+    import { ReinspectProvider } from 'react-reinspect'
+    import 'react-reinspect/style.css'
+
+    export function AppProviders({ children }: { children: React.ReactNode }) {
+      return (
+        <ReinspectProvider config={{ enabled: import.meta.env.DEV }}>
+          {children}
+        </ReinspectProvider>
+      )
+    }
+    ```
+  </Step>
+  <Step title="Add the build plugin (optional)">
+    For zero-config component auto-discovery, add the Vite or Next.js plugin so every component is inspectable without manual wrapping.
+
+    ```ts vite.config.ts
+    import { reinspectAutoDiscoverPlugin } from 'react-reinspect/vite-plugin'
+
+    export default defineConfig({
+      plugins: [reinspectAutoDiscoverPlugin(), react()],
+    })
+    ```
+  </Step>
+  <Step title="Open your app and inspect">
+    Start your dev server. Click the **Reinspect settings** button that appears in the corner, then right-click any component to open the inspector.
+  </Step>
+</Steps>
+
+<Tip>
+  react-reinspect is production-safe by default. Always gate `enabled` on your environment variable (`import.meta.env.DEV` for Vite, `process.env.NODE_ENV !== 'production'` for Next.js) to ensure no inspector code loads in production.
+</Tip>

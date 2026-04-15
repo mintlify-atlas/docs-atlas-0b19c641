@@ -1,0 +1,89 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "react-reinspect",
+  "projectDescription": "A visual runtime inspector for React components that lets developers see component boundaries, edit style props live, inspect and override props, and track rerenders — all without changing source code.",
+  "theme": "luma",
+  "primaryColor": "#848c8e",
+  "lightColor": "#11161e",
+  "darkColor": "#cfd0d2",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Setup",
+            "pages": [
+              "setup/vite",
+              "setup/nextjs"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/inspect-modes",
+              "guides/render-counters",
+              "guides/prop-editing",
+              "guides/filtering-components",
+              "guides/production-safety"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core API",
+            "pages": [
+              "api/reinspect-provider",
+              "api/with-reinspect",
+              "api/use-reinspect",
+              "api/reinspect-config"
+            ]
+          },
+          {
+            "group": "Build Plugins",
+            "pages": [
+              "api/vite-plugin",
+              "api/next-plugin"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Visual component boundary overlay — see React tree structure directly in the browser",
+    "Live prop and CSS style editing without source code changes",
+    "Render counter tracking (attempts, commits, or both) per component",
+    "Auto-discovery via Vite and Next.js (webpack) build plugins",
+    "Component whitelist/blacklist filtering with regex and glob support",
+    "Three inspect modes: wrapped-only, first-party, or all components",
+    "Production-safe by default with explicit dev-mode gating",
+    "Light and dark menu themes with configurable open gestures"
+  ],
+  "publicApiSurface": [
+    "ReinspectProvider",
+    "withReinspect(Component, options?)",
+    "useReinspect()",
+    "ReinspectConfig",
+    "ResolvedReinspectConfig",
+    "reinspectAutoDiscoverPlugin(options?) — react-reinspect/vite-plugin",
+    "withReinspectAutoDiscover(nextConfig, options?) — react-reinspect/next-plugin",
+    "InspectMode: 'wrapped' | 'first-party' | 'all'",
+    "RenderCounterMode: 'off' | 'attempts' | 'commits' | 'both'",
+    "EditableStyleProp",
+    "InspectFilter / InspectFilterConfig",
+    "MenuOpenGesture / MenuOpenGestureConfig",
+    "WithReinspectOptions"
+  ]
+}

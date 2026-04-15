@@ -1,0 +1,98 @@
+---
+title: "withReinspect() — manually make components inspectable"
+description: "Higher-order component that registers a React component with the Reinspect inspector. Use it when no build plugin is available or for selective instrumentation."
+---
+
+`withReinspect()` is a higher-order component that wraps an existing component and registers it with the Reinspect inspector. The wrapped component will show a boundary overlay when inspection is active, and right-clicking it opens the inspector panel for live prop editing and render counter details.
+
+Use `withReinspect()` when you need explicit control over which components are instrumented — for example when a build plugin is unavailable or when you want to selectively instrument only specific components.
+
+## Import
+
+```ts
+import { withReinspect } from 'react-reinspect'
+```
+
+## Function signature
+
+```ts
+function withReinspect<P extends object>(
+  Component: ComponentType<P>,
+  options?: WithReinspectOptions
+): ComponentType<P>
+```
+
+## Parameters
+
+<ParamField body="Component" type="ComponentType<P>" required>
+  The React component to make inspectable. Can be any function or class component. The returned component has the same props interface as the original.
+</ParamField>
+
+<ParamField body="options" type="WithReinspectOptions">
+  Optional configuration for the wrapped component.
+
+  <Expandable title="WithReinspectOptions properties">
+    <ResponseField name="name" type="string">
+      Override the display name shown for this component in the inspector panel and overlay label. When omitted, Reinspect infers the name from `Component.displayName` or `Component.name`.
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+## Usage examples
+
+### Basic wrapping
+
+Wrap a component at the point where it is defined or exported:
+
+```tsx
+import { withReinspect } from 'react-reinspect'
+
+function ProductCard({ title, price }: ProductCardProps) {
+  return (
+    <div>
+      <h2>{title}</h2>
+      <span>{price}</span>
+    </div>
+  )
+}
+
+export default withReinspect(ProductCard)
+```
+
+### Wrapping with a custom name
+
+Supply a `name` when the inferred component name would be ambiguous or unhelpful:
+
+```tsx
+import { withReinspect } from 'react-reinspect'
+
+const InspectableCard = withReinspect(ProductCard, { name: 'ProductCard' })
+
+export default InspectableCard
+```
+
+### Decorator pattern
+
+`withReinspect()` can be applied inline at the export site to keep the original component definition unchanged:
+
+```tsx
+import { withReinspect } from 'react-reinspect'
+
+export const Sidebar = withReinspect(function Sidebar({ children }) {
+  return <aside>{children}</aside>
+})
+```
+
+## When to use `withReinspect` vs the auto-discover plugin
+
+| Scenario | Recommendation |
+|---|---|
+| Vite or webpack build with first-party components | Use the [Vite plugin](/api/vite-plugin) or [Next.js plugin](/api/next-plugin) for zero-config coverage |
+| Turbopack, Rspack, or other non-webpack/Vite builds | Use `withReinspect()` — build plugins are not available |
+| Custom or ejected build configuration | Use `withReinspect()` for selective instrumentation |
+| Third-party components you want to inspect | Use `withReinspect()` — auto-discover plugins only cover first-party code |
+| Full coverage with no per-component effort | Use the build plugin — it instruments every first-party component automatically |
+
+<Tip>
+  The build plugins and `withReinspect()` can be used together. The plugin covers all first-party components automatically, and you can call `withReinspect()` explicitly for any third-party component you also want to inspect.
+</Tip>

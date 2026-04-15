@@ -1,0 +1,100 @@
+---
+title: "withReinspectAutoDiscover — Next.js plugin reference"
+description: "Next.js config wrapper that injects a webpack loader to auto-wrap React component exports with withReinspect during development builds."
+---
+
+`withReinspectAutoDiscover` wraps your Next.js config and injects a webpack loader that transforms component files at compile time. Every React component export in scope is automatically instrumented for inspection without any per-file changes to your source code.
+
+## Import
+
+```ts
+import { withReinspectAutoDiscover } from 'react-reinspect/next-plugin'
+```
+
+## Signature
+
+```ts
+withReinspectAutoDiscover(
+  nextConfig?: NextConfigLike,
+  pluginOptions?: ReinspectNextPluginOptions,
+): NextConfigLike
+```
+
+## Plugin behavior
+
+- **Dev-only by default** — the webpack loader is injected only when `options.dev === true` (the Next.js dev server), unless `enableInProduction` is set to `true`.
+- **Client-side only** — skips the server build (`isServer !== true`) so the inspector code never runs in SSR or API routes.
+- **Pre-enforce webpack rule** — the loader rule uses `enforce: 'pre'` and is prepended to the rules array so it runs before other loaders process each file.
+- **File support** — the webpack rule matches `.[cm]?[jt]sx?` files, covering `.tsx`, `.jsx`, `.ts`, `.js`, and their `.mts`/`.cts`/`.mjs`/`.cjs` variants.
+- **Preserves existing config** — the original `webpack` function from your `nextConfig` is called first; the loader rule is then added to the resolved config.
+- **Idempotent** — if the loader rule is already present (for example, when Next.js calls the webpack function more than once), it is not added again.
+
+## Options
+
+<ParamField query="includeThirdParty" type="boolean" default="false">
+  Include files from `node_modules` in the auto-discovery transform. When `false`, a `/node_modules/` exclude pattern is added to the webpack rule so third-party packages are skipped entirely (unless listed in `thirdPartyAllowlist`).
+</ParamField>
+
+<ParamField query="thirdPartyAllowlist" type="readonly string[]">
+  Specific third-party package names to include in the transform even when `includeThirdParty` is `false`. Each entry is matched as a substring against the resolved module path. Has no effect when `includeThirdParty` is `true`, since all packages are already included.
+</ParamField>
+
+<ParamField query="enableInProduction" type="boolean" default="false">
+  Run the webpack loader transform in production builds in addition to development. Not recommended for public-facing apps — see the warning below.
+</ParamField>
+
+## Usage
+
+### Basic usage
+
+Wrap your Next.js config with `withReinspectAutoDiscover`. No options are needed for most projects.
+
+```ts next.config.ts
+import { withReinspectAutoDiscover } from 'react-reinspect/next-plugin'
+
+const nextConfig = {}
+export default withReinspectAutoDiscover(nextConfig)
+```
+
+### With options
+
+```ts next.config.ts
+import { withReinspectAutoDiscover } from 'react-reinspect/next-plugin'
+
+const nextConfig = {}
+export default withReinspectAutoDiscover(nextConfig, {
+  includeThirdParty: false,
+  thirdPartyAllowlist: ['@my-org/components'],
+})
+```
+
+### Combined with other Next.js plugins
+
+Use the standard `withX` composition pattern to chain multiple plugins.
+
+```ts next.config.ts
+import { withReinspectAutoDiscover } from 'react-reinspect/next-plugin'
+import withBundleAnalyzer from '@next/bundle-analyzer'
+
+const nextConfig = {}
+
+export default withReinspectAutoDiscover(
+  withBundleAnalyzer({ enabled: process.env.ANALYZE === 'true' })(nextConfig),
+)
+```
+
+## Turbopack limitation
+
+<Warning>
+  The webpack loader cannot run when your dev server uses Turbopack. If you start Next.js with `next dev --turbo` (or have `"turbopack": true` in your config), auto-discovery transforms will not apply.
+
+  To use auto-discovery, either:
+  - Switch to webpack mode: `next dev --webpack`
+  - Fall back to manual wrapping with `withReinspect()` for individual components
+</Warning>
+
+## Production builds
+
+<Warning>
+  Setting `enableInProduction: true` bundles the reinspect runtime and all instrumentation code into your production output. Do not use this for public-facing apps. It is intended only for internal tooling or staging environments where inspection in non-dev builds is explicitly required.
+</Warning>

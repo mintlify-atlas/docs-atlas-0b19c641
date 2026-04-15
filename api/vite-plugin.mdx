@@ -1,0 +1,107 @@
+---
+title: "reinspectAutoDiscoverPlugin — Vite plugin reference"
+description: "Vite plugin that automatically wraps React component exports with withReinspect at compile time, so you don't have to instrument components manually."
+---
+
+`reinspectAutoDiscoverPlugin` is a Vite plugin that transforms your source files at dev-server startup to automatically wrap React component exports with the reinspect inspector. You add it once to `vite.config.ts` and every component in scope is available for inspection without any per-file changes.
+
+## Import
+
+```ts
+import { reinspectAutoDiscoverPlugin } from 'react-reinspect/vite-plugin'
+```
+
+## Signature
+
+```ts
+reinspectAutoDiscoverPlugin(options?: ReinspectAutoDiscoverPluginOptions): Plugin
+```
+
+## Plugin behavior
+
+- **Dev-only** — `apply: 'serve'` ensures the plugin never runs during production builds.
+- **Pre-enforce** — runs as an `enforce: 'pre'` plugin so transformations happen before React Fast Refresh and other plugins process the file.
+- **File support** — matches `.tsx`, `.jsx`, `.ts`, and `.js` files (including `.mts`, `.cts`, `.mjs`, `.cjs` variants).
+- **AST transform** — parses each matched file with Babel and wraps PascalCase function components, arrow function components, and `memo`/`forwardRef` calls with the internal `autoWrapInspectable` helper.
+- **Idempotent** — components already wrapped with `withReinspect` or `autoWrapInspectable` are left unchanged.
+- **Scope tagging** — each wrapped component is tagged as `'first-party'` or `'third-party'`, matching the `inspectMode` filter values on `ReinspectConfig`.
+
+## Options
+
+<ParamField query="include" type="'first-party' | 'all'" default="'first-party'">
+  Which modules to auto-wrap.
+
+  - `'first-party'` — only files inside `/src/` that are not in `node_modules`. This is the correct setting for most projects.
+  - `'all'` — every matched file, including packages from `node_modules`. React itself, `react-dom`, `scheduler`, and Vite internals are always excluded regardless of this setting.
+</ParamField>
+
+<ParamField query="thirdPartyAllowlist" type="readonly string[]">
+  An allowlist of third-party package names to include when `include` is not `'all'`. Each entry is matched as a substring against the resolved module path, so `'@my-org/ui-library'` matches any file whose path contains that string.
+
+  Has no effect when `include` is `'all'` because all third-party modules are already included.
+</ParamField>
+
+## Usage
+
+### Basic usage
+
+For most projects, no options are needed. Add the plugin before `react()` and auto-discovery activates for all first-party source files.
+
+```ts vite.config.ts
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { reinspectAutoDiscoverPlugin } from 'react-reinspect/vite-plugin'
+
+export default defineConfig({
+  plugins: [reinspectAutoDiscoverPlugin(), react()],
+})
+```
+
+<Warning>
+  Place `reinspectAutoDiscoverPlugin()` **before** `react()` in the plugins array. The plugin enforces `pre` execution, but the explicit order avoids ambiguity with other pre-enforce plugins and matches expected behavior with React Fast Refresh.
+</Warning>
+
+### Include a specific component library
+
+Use `thirdPartyAllowlist` to extend auto-discovery to a particular package without wrapping all of `node_modules`.
+
+```ts vite.config.ts
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { reinspectAutoDiscoverPlugin } from 'react-reinspect/vite-plugin'
+
+export default defineConfig({
+  plugins: [
+    reinspectAutoDiscoverPlugin({
+      include: 'first-party',
+      thirdPartyAllowlist: ['@my-org/ui-library'],
+    }),
+    react(),
+  ],
+})
+```
+
+### Wrap all modules
+
+Set `include: 'all'` to instrument every file, including third-party packages. React internals are always skipped.
+
+```ts vite.config.ts
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { reinspectAutoDiscoverPlugin } from 'react-reinspect/vite-plugin'
+
+export default defineConfig({
+  plugins: [
+    reinspectAutoDiscoverPlugin({ include: 'all' }),
+    react(),
+  ],
+})
+```
+
+## Scope and inspect mode filtering
+
+Each auto-wrapped component is tagged with a scope of `'first-party'` (files inside `/src/` and not in `node_modules`) or `'third-party'` (all other matched files). These scopes correspond directly to the `inspectMode` values on `ReinspectConfig`:
+
+- `inspectMode: 'first-party'` — shows only first-party components in the inspector overlay.
+- `inspectMode: 'all'` — shows both first-party and third-party components.
+- `inspectMode: 'wrapped'` — shows only components explicitly wrapped with `withReinspect`, bypassing auto-discovered ones.

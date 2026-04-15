@@ -1,0 +1,190 @@
+---
+title: "ReinspectConfig — complete configuration options reference"
+description: "Full reference for ReinspectConfig options: enabled, inspectMode, renderCounters, editableProps, filter patterns, menu theme, and open gesture with examples."
+---
+
+`ReinspectConfig` is the configuration interface accepted by the `config` prop on `ReinspectProvider`. All fields are optional. Omitted fields fall back to their documented defaults. The resolved configuration (with all defaults applied) is available at runtime via `useReinspect().config`.
+
+## Options
+
+<ParamField body="enabled" type="boolean" default="false">
+  Enables the inspector. When `false`, Reinspect renders nothing and adds no event listeners. Always gate this on your dev environment variable so the inspector never loads in production.
+
+  ```tsx
+  // Vite
+  config={{ enabled: import.meta.env.DEV }}
+
+  // Next.js
+  config={{ enabled: process.env.NODE_ENV !== 'production' }}
+  ```
+</ParamField>
+
+<ParamField body="startActive" type="boolean" default="true">
+  When `true`, the inspector activates immediately on mount — component overlays are visible and ready to interact with without clicking the floating toggle first. Defaults to `true`, so inspection mode is on as soon as `enabled` is set.
+</ParamField>
+
+<ParamField body="showFloatingToggle" type="boolean">
+  Controls whether the floating Reinspect settings button is rendered. Defaults to the value of `enabled` — the button appears automatically when inspection is active, and is hidden when `enabled` is `false`. Set explicitly to `false` to hide the toggle while keeping react-reinspect active, for example to build a custom toggle UI using `useReinspect().setIsActive`.
+</ParamField>
+
+<ParamField body="inspectMode" type="InspectMode" default="'wrapped'">
+  Determines which components are inspectable. See the [Inspect Modes guide](/guides/inspect-modes) for a full explanation of each mode.
+
+  - `'wrapped'` — only components explicitly wrapped with `withReinspect()` or instrumented by a build plugin
+  - `'first-party'` — all components from your own codebase (requires a build plugin or `withReinspect()` calls)
+  - `'all'` — every rendered component including third-party library internals
+</ParamField>
+
+<ParamField body="inspectWhitelist" type="InspectFilterConfig">
+  When set, only components whose names match this filter are shown in the inspector overlay. Components that do not match are still rendered but have no overlay.
+
+  <Expandable title="InspectFilterConfig properties">
+    <ResponseField name="patterns" type="string[]">
+      One or more name patterns to match against. Interpreted as plain substrings by default, or as regular expressions when `regex` is `true`.
+    </ResponseField>
+    <ResponseField name="regex" type="boolean">
+      When `true`, `patterns` are evaluated as regular expressions.
+    </ResponseField>
+    <ResponseField name="wholeWord" type="boolean">
+      When `true`, patterns must match a whole word boundary.
+    </ResponseField>
+    <ResponseField name="matchCase" type="boolean">
+      When `true`, pattern matching is case-sensitive. Default behavior is case-insensitive.
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="inspectBlacklist" type="InspectFilterConfig">
+  When set, components whose names match this filter are hidden from the inspector overlay. Takes the same shape as `inspectWhitelist`. When both are set, a component must pass the whitelist and not match the blacklist to be shown.
+
+  <Expandable title="InspectFilterConfig properties">
+    <ResponseField name="patterns" type="string[]">
+      One or more name patterns to exclude.
+    </ResponseField>
+    <ResponseField name="regex" type="boolean">
+      When `true`, `patterns` are evaluated as regular expressions.
+    </ResponseField>
+    <ResponseField name="wholeWord" type="boolean">
+      When `true`, patterns must match a whole word boundary.
+    </ResponseField>
+    <ResponseField name="matchCase" type="boolean">
+      When `true`, pattern matching is case-sensitive.
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="editableProps" type="readonly EditableStyleProp[]">
+  The list of CSS style props that appear in the inspector panel for live editing. Defaults to all 12 supported props. Restrict this list to reduce noise in the panel.
+
+  Default value:
+  ```ts
+  ['backgroundColor', 'color', 'fontSize', 'padding', 'margin',
+   'borderRadius', 'borderWidth', 'borderColor', 'opacity',
+   'width', 'height', 'gap']
+  ```
+
+  Valid values for `EditableStyleProp`:
+  `'backgroundColor'` | `'color'` | `'fontSize'` | `'padding'` | `'margin'` | `'borderRadius'` | `'borderWidth'` | `'borderColor'` | `'opacity'` | `'width'` | `'height'` | `'gap'`
+</ParamField>
+
+<ParamField body="zIndexBase" type="number" default="2147483000">
+  Base z-index used for all Reinspect UI elements (overlays, panels, the floating toggle). The default is near the maximum safe integer to ensure the inspector appears above all other UI. Lower this value only if it conflicts with your app's z-index stacking.
+</ParamField>
+
+<ParamField body="renderCounters" type="RenderCounterMode" default="'off'">
+  Controls how render counts are displayed on component overlays. See the [Render counters guide](/guides/render-counters) for details.
+
+  - `'off'` — no counters shown
+  - `'attempts'` — count every render attempt, including those React bails out of
+  - `'commits'` — count only renders that commit to the DOM
+  - `'both'` — show both attempt and commit counts
+</ParamField>
+
+<ParamField body="countRendersForComponents" type="readonly string[]">
+  Limit render counting to a specific set of component names. When provided, only the listed components accumulate render counts regardless of the `renderCounters` mode. When omitted, all inspectable components are counted.
+</ParamField>
+
+<ParamField body="propsSerializationMode" type="PropsSerializationMode" default="'distilled'">
+  How component props are serialized and displayed in the inspector panel.
+
+  - `'distilled'` — strips non-serializable values (functions, symbols, complex objects) for a cleaner display
+  - `'complete'` — attempts to serialize all props, including their string representations
+</ParamField>
+
+<ParamField body="menuTheme" type="MenuTheme" default="'light'">
+  The visual theme of the inspector panel. Accepts `'light'` or `'dark'`. Can also be changed at runtime via `useReinspect().setMenuTheme`.
+</ParamField>
+
+<ParamField body="menuOpenGesture" type="MenuOpenGestureConfig">
+  Customize the gesture that opens the inspector panel on a component. When omitted, the default gesture is a plain right-click.
+
+  <Expandable title="MenuOpenGestureConfig properties">
+    <ResponseField name="mode" type="'right-click' | 'modifier-right-click'">
+      The trigger mode. Use `'modifier-right-click'` to require one or more modifier keys to be held while right-clicking.
+    </ResponseField>
+    <ResponseField name="modifiers" type="Partial<MenuOpenModifiers>">
+      Which modifier keys must be held when `mode` is `'modifier-right-click'`. All fields are optional boolean flags.
+
+      <Expandable title="MenuOpenModifiers properties">
+        <ResponseField name="ctrl" type="boolean">
+          Require the Ctrl key.
+        </ResponseField>
+        <ResponseField name="alt" type="boolean">
+          Require the Alt / Option key.
+        </ResponseField>
+        <ResponseField name="shift" type="boolean">
+          Require the Shift key.
+        </ResponseField>
+        <ResponseField name="meta" type="boolean">
+          Require the Meta key (Cmd on macOS, Windows key on Windows).
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+## Deprecated options
+
+<Warning>
+  The following options are deprecated and will be removed in a future version. Migrate to their replacements to avoid breakage.
+</Warning>
+
+| Deprecated field | Replacement | Notes |
+|---|---|---|
+| `shouldCountRenders` | `renderCounters` | Set `renderCounters: 'commits'` to replicate the previous behavior |
+| `renderCaptureMode` | `renderCounters` | The `renderCaptureMode` values map directly to `RenderCounterMode` values |
+
+## Full configuration example
+
+```tsx
+import { ReinspectProvider } from 'react-reinspect'
+
+export function AppProviders({ children }: { children: React.ReactNode }) {
+  return (
+    <ReinspectProvider
+      config={{
+        enabled: import.meta.env.DEV,
+        startActive: false,
+        showFloatingToggle: true,
+        inspectMode: 'first-party',
+        inspectWhitelist: {
+          patterns: ['Card', 'Button', 'Modal'],
+          matchCase: false,
+        },
+        editableProps: ['backgroundColor', 'color', 'padding', 'margin', 'borderRadius'],
+        renderCounters: 'commits',
+        countRendersForComponents: ['ProductList', 'CartSummary'],
+        propsSerializationMode: 'distilled',
+        menuTheme: 'dark',
+        zIndexBase: 2147483000,
+        menuOpenGesture: {
+          mode: 'modifier-right-click',
+          modifiers: { alt: true },
+        },
+      }}
+    >
+      {children}
+    </ReinspectProvider>
+  )
+}
+```

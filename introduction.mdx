@@ -1,0 +1,44 @@
+---
+title: "react-reinspect — visual dev inspector for React apps"
+description: "react-reinspect overlays your running React app with component boundaries, letting you inspect props, edit styles live, and track rerenders from the browser."
+---
+
+react-reinspect is a developer tool that overlays your running React app with component boundaries. Right-click any component to inspect its props, tweak CSS in real-time, and track how often it renders — all from your browser, without touching source files or restarting the dev server.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Component boundaries" icon="vector-square">
+    See the outline of every React component rendered on screen. Understand your component tree at a glance without opening DevTools.
+  </Card>
+  <Card title="Live prop editing" icon="sliders">
+    Right-click any component to open the inspector panel. Edit CSS style props — colors, spacing, typography — and see changes applied instantly.
+  </Card>
+  <Card title="Render counters" icon="chart-bar">
+    Track how many times each component renders. Count render attempts, committed renders, or both to find performance bottlenecks fast.
+  </Card>
+  <Card title="Inspect mode control" icon="filter">
+    Choose whether to inspect only explicitly wrapped components, all first-party code, or every component including third-party libraries.
+  </Card>
+</CardGroup>
+
+## How it works
+
+react-reinspect has three moving parts that work together:
+
+**Provider wrapper.** You wrap your app root with `ReinspectProvider` and pass a config object. The `enabled` flag controls whether the inspector loads at all — set it to `import.meta.env.DEV` (Vite) or `process.env.NODE_ENV !== 'production'` (Next.js) so nothing ever ships to production.
+
+**Auto-discovery plugins.** The Vite plugin (`reinspectAutoDiscoverPlugin`) and the Next.js plugin (`withReinspectAutoDiscover`) transform your source code at build time to wrap every component automatically. Without a plugin you can still manually wrap components using `withReinspect()`.
+
+**Inspector panel.** A floating toggle button appears in your running app. Click it to activate inspection mode, then right-click any component to open the panel where you can view props, override styles, and toggle render counters.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get react-reinspect running in your app in under 5 minutes.
+  </Card>
+  <Card title="API reference" icon="code" href="/api/reinspect-provider">
+    Full reference for ReinspectProvider, withReinspect, and all config options.
+  </Card>
+</CardGroup>

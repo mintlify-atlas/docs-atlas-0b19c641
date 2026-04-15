@@ -1,0 +1,112 @@
+---
+title: "Editing component style props live with react-reinspect"
+description: "Right-click any inspectable component to open a panel where you can tweak style props in real time — no source edits, no hot reload, changes are in memory only."
+---
+
+Live prop editing lets you change the visual appearance of any inspectable component directly in your running app. Open the inspector panel by right-clicking a component, then adjust its style props and see the result immediately. All changes are held in memory and disappear when you refresh — they never touch your source files.
+
+## Opening the inspector panel
+
+<Steps>
+  <Step title="Activate inspect mode">
+    Make sure react-reinspect is active. Click the **Reinspect settings** floating button to open the control panel, then enable inspection.
+  </Step>
+  <Step title="Right-click a component">
+    With inspection active, right-click any highlighted component boundary on the page. The context menu opens.
+
+    <Note>
+      If you configured a custom `menuOpenGesture`, use your configured gesture instead of a plain right-click. The default is right-click with no modifier keys.
+    </Note>
+  </Step>
+  <Step title="Edit style props in the panel">
+    The inspector panel opens alongside the component. Each editable prop appears as an input. Edit the value and the component updates immediately.
+  </Step>
+</Steps>
+
+## Default editable props
+
+Out of the box, react-reinspect exposes the following style props in the inspector panel:
+
+| Prop | Input type |
+|---|---|
+| `backgroundColor` | Color picker |
+| `color` | Color picker |
+| `borderColor` | Color picker |
+| `fontSize` | Numeric input |
+| `padding` | Numeric input |
+| `margin` | Numeric input |
+| `borderRadius` | Numeric input |
+| `borderWidth` | Numeric input |
+| `width` | Numeric input |
+| `height` | Numeric input |
+| `gap` | Numeric input |
+| `opacity` | Numeric input (0–1) |
+
+### Color props
+
+`backgroundColor`, `color`, and `borderColor` render a color picker. You can enter a hex value directly or use the picker to choose a color visually.
+
+### Numeric props
+
+`fontSize`, `padding`, `margin`, `borderRadius`, `borderWidth`, `width`, `height`, and `gap` render a numeric input. Values are applied as-is — include a CSS unit (e.g., `16px`, `1rem`, `50%`) or enter a plain number for unitless values.
+
+## Customizing which props appear
+
+Use the `editableProps` config option to replace the default list with your own selection. Only the props you list will appear in the inspector panel.
+
+```tsx
+import { ReinspectProvider, type ReinspectConfig } from 'react-reinspect'
+import 'react-reinspect/style.css'
+
+const config: ReinspectConfig = {
+  enabled: import.meta.env.DEV,
+  editableProps: ['backgroundColor', 'color', 'padding', 'borderRadius'],
+}
+
+export function AppProviders({ children }: { children: React.ReactNode }) {
+  return <ReinspectProvider config={config}>{children}</ReinspectProvider>
+}
+```
+
+<Tip>
+  Restricting `editableProps` to the props you actively use keeps the panel focused. If you are working on spacing, expose only `padding`, `margin`, `gap`, and `borderRadius` to reduce noise.
+</Tip>
+
+The full set of valid `EditableStyleProp` values is:
+
+```ts
+type EditableStyleProp =
+  | 'backgroundColor'
+  | 'color'
+  | 'fontSize'
+  | 'padding'
+  | 'margin'
+  | 'borderRadius'
+  | 'borderWidth'
+  | 'borderColor'
+  | 'opacity'
+  | 'width'
+  | 'height'
+  | 'gap'
+```
+
+## How overrides work
+
+When you edit a prop in the inspector panel, react-reinspect stores the new value in an in-memory overrides map keyed by component instance. The override is injected as an inline style on the component's root element, taking precedence over its existing styles.
+
+**Overrides are never written to your source files.** Refreshing the page clears all overrides. This makes live prop editing safe to use freely — you are prototyping, not making permanent changes.
+
+<Warning>
+  Because overrides are in-memory only, you will lose your changes on page refresh. Once you find the values you want to keep, copy them into your source code manually.
+</Warning>
+
+## Prototyping style changes
+
+Live prop editing is most useful when you want to try several values before committing to one:
+
+1. Open the inspector panel on a component.
+2. Adjust `padding`, `borderRadius`, or any color prop until the design looks right.
+3. Note the final values.
+4. Update your CSS, Tailwind class, or styled-component definition with those values.
+
+This workflow keeps you in the browser, working in context, rather than switching between editor and browser to evaluate each change.

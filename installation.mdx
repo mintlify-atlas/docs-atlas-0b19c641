@@ -1,0 +1,64 @@
+---
+title: "Install react-reinspect and configure entry points"
+description: "Add react-reinspect with npm, yarn, or pnpm. Covers peer dependencies, stylesheet import, and the four available package entry points."
+---
+
+react-reinspect is published to npm as a single package with separate entry points for the runtime, build plugins, and styles. Install it as a dev dependency — it is only needed during development.
+
+## Install the package
+
+<CodeGroup>
+
+```bash npm
+npm install --save-dev react-reinspect
+```
+
+```bash yarn
+yarn add --dev react-reinspect
+```
+
+```bash pnpm
+pnpm add -D react-reinspect
+```
+
+</CodeGroup>
+
+## Peer dependencies
+
+react-reinspect requires React 18 or later. These are already installed in any modern React project.
+
+| Package     | Required version |
+| ----------- | ---------------- |
+| `react`     | `>= 18`          |
+| `react-dom` | `>= 18`          |
+
+## Import the stylesheet
+
+react-reinspect ships its own stylesheet. Import it once at your app entry point, alongside the provider import.
+
+```tsx
+import 'react-reinspect/style.css'
+```
+
+<Warning>
+  Omitting the stylesheet import will cause the inspector panel and component overlays to render without any styling.
+</Warning>
+
+## Package exports
+
+The package exposes four entry points. Import only what you need.
+
+| Entry point                     | Exports                                                  | When to use                              |
+| ------------------------------- | -------------------------------------------------------- | ---------------------------------------- |
+| `react-reinspect`               | `ReinspectProvider`, `withReinspect`, `useReinspect`     | Always — required for the runtime        |
+| `react-reinspect/vite-plugin`   | `reinspectAutoDiscoverPlugin`                            | Vite projects — automatic component wrapping |
+| `react-reinspect/next-plugin`   | `withReinspectAutoDiscover`                              | Next.js projects (webpack mode) — automatic component wrapping |
+| `react-reinspect/style.css`     | —                                                        | Always — required stylesheet             |
+
+## Production safety
+
+react-reinspect is production-safe by default: the `enabled` config option defaults to `false`, so no inspector code runs unless you explicitly turn it on.
+
+<Tip>
+  Always gate `enabled` on your environment variable so the inspector is guaranteed to be off in production builds. Use `import.meta.env.DEV` for Vite or `process.env.NODE_ENV !== 'production'` for Next.js.
+</Tip>

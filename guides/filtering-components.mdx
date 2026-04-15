@@ -1,0 +1,162 @@
+---
+title: "Filtering which components appear in react-reinspect"
+description: "Use inspectWhitelist and inspectBlacklist to narrow which components react-reinspect shows, by matching component names with string patterns or regex."
+---
+
+When `inspectMode` is `'first-party'` or `'all'`, react-reinspect tracks a large number of components. Filtering lets you cut that set down to exactly the components you want to focus on. You can whitelist components to show only a matching subset, blacklist components to hide specific ones, or combine both to define a precise inclusion and exclusion set.
+
+## Filter config shape
+
+Both `inspectWhitelist` and `inspectBlacklist` accept an `InspectFilterConfig` object:
+
+```ts
+interface InspectFilter {
+  patterns: readonly string[]  // strings to match against component names
+  regex: boolean               // treat patterns as regular expressions (default: false)
+  wholeWord: boolean           // match the whole component name (default: false)
+  matchCase: boolean           // case-sensitive matching (default: false)
+}
+
+type InspectFilterConfig = Partial<InspectFilter>
+```
+
+All fields are optional. Omitted fields use their defaults.
+
+## inspectWhitelist — show only matching components
+
+Set `inspectWhitelist` to restrict react-reinspect to only the components whose names match at least one pattern. Components that do not match are hidden entirely — no overlay border, no inspector panel.
+
+```tsx
+import { ReinspectProvider, type ReinspectConfig } from 'react-reinspect'
+import 'react-reinspect/style.css'
+
+const config: ReinspectConfig = {
+  enabled: import.meta.env.DEV,
+  inspectMode: 'first-party',
+  inspectWhitelist: {
+    patterns: ['Product'],
+    wholeWord: false,
+    matchCase: false,
+  },
+}
+```
+
+This shows only components whose names contain the string `"Product"` (case-insensitive), such as `ProductCard`, `ProductList`, and `ProductDetails`.
+
+## inspectBlacklist — hide matching components
+
+Set `inspectBlacklist` to hide components whose names match at least one pattern. All other components remain visible.
+
+```tsx
+const config: ReinspectConfig = {
+  enabled: import.meta.env.DEV,
+  inspectMode: 'first-party',
+  inspectBlacklist: {
+    patterns: ['Layout', 'Provider', 'Wrapper'],
+    wholeWord: false,
+    matchCase: false,
+  },
+}
+```
+
+This hides internal structural components (`AppLayout`, `AuthProvider`, `ScrollWrapper`, etc.) while keeping all other components visible.
+
+## Using regex patterns
+
+Set `regex: true` to treat each pattern as a regular expression instead of a plain string match.
+
+```tsx
+const config: ReinspectConfig = {
+  enabled: import.meta.env.DEV,
+  inspectMode: 'first-party',
+  inspectWhitelist: {
+    patterns: ['^Product', '^Cart'],
+    regex: true,
+    matchCase: true,
+  },
+}
+```
+
+This matches only components whose names start with `Product` or `Cart` — `ProductCard` and `CartSummary` are included, but `MyProductCard` is not.
+
+<Note>
+  Patterns that fail to parse as valid regular expressions when `regex: true` are ignored. The Reinspect settings panel highlights invalid patterns so you can correct them.
+</Note>
+
+## Whole-word matching
+
+Set `wholeWord: true` to match only components whose full name equals the pattern, rather than components that merely contain it.
+
+```tsx
+const config: ReinspectConfig = {
+  enabled: import.meta.env.DEV,
+  inspectBlacklist: {
+    patterns: ['Button'],
+    wholeWord: true,
+    matchCase: true,
+  },
+}
+```
+
+With `wholeWord: true` and `matchCase: true`, only a component named exactly `Button` is hidden. `IconButton`, `ButtonGroup`, and `SubmitButton` are unaffected.
+
+## Combining whitelist and blacklist
+
+You can set both `inspectWhitelist` and `inspectBlacklist` at the same time. The whitelist is applied first (keeping only matching components), then the blacklist is applied to that result (removing any that match the blacklist).
+
+```tsx
+const config: ReinspectConfig = {
+  enabled: import.meta.env.DEV,
+  inspectMode: 'first-party',
+  // Show only Product* components...
+  inspectWhitelist: {
+    patterns: ['Product'],
+  },
+  // ...but hide the internal ProductSkeletonLoader
+  inspectBlacklist: {
+    patterns: ['ProductSkeletonLoader'],
+    wholeWord: true,
+    matchCase: true,
+  },
+}
+```
+
+## Common filter patterns
+
+<AccordionGroup>
+  <Accordion title="Show only components in a specific feature area">
+    ```tsx
+    inspectWhitelist: {
+      patterns: ['Checkout', 'Payment', 'Order'],
+    }
+    ```
+    Tracks `CheckoutForm`, `PaymentMethod`, `OrderSummary`, and similar — useful when debugging a specific user flow.
+  </Accordion>
+  <Accordion title="Hide all structural wrapper components">
+    ```tsx
+    inspectBlacklist: {
+      patterns: ['Layout', 'Provider', 'Wrapper', 'Container', 'Boundary'],
+    }
+    ```
+    Removes noise from framework boilerplate while keeping your business-logic components visible.
+  </Accordion>
+  <Accordion title="Show only a single named component">
+    ```tsx
+    inspectWhitelist: {
+      patterns: ['ProductCard'],
+      wholeWord: true,
+      matchCase: true,
+    }
+    ```
+    Tracks exactly `ProductCard` and nothing else. Useful when you want to observe a single component's render count or style overrides without distraction.
+  </Accordion>
+  <Accordion title="Exclude components by prefix using regex">
+    ```tsx
+    inspectBlacklist: {
+      patterns: ['^Internal', '^Debug'],
+      regex: true,
+    }
+    ```
+    Hides any component whose name starts with `Internal` or `Debug`, regardless of what follows.
+  </Accordion>
+</AccordionGroup>

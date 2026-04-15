@@ -1,0 +1,126 @@
+---
+title: "Configure react-reinspect with Vite auto-discovery"
+description: "Add reinspectAutoDiscoverPlugin to vite.config.ts and wrap your app root with ReinspectProvider to enable automatic component inspection in Vite dev mode."
+---
+
+The Vite integration uses a build-time transform plugin that automatically wraps your React components with `withReinspect` during the dev server pass. Because the plugin uses `apply: 'serve'`, it is completely inert in production builds — no extra code ships to your users.
+
+<Steps>
+  <Step title="Install react-reinspect">
+    Add the package to your project with your preferred package manager.
+
+    ```bash
+    npm install react-reinspect
+    # or
+    pnpm add react-reinspect
+    # or
+    yarn add react-reinspect
+    ```
+
+    Peer dependencies required: `react >= 18` and `react-dom >= 18`.
+  </Step>
+
+  <Step title="Add the plugin to vite.config.ts">
+    Import `reinspectAutoDiscoverPlugin` from `react-reinspect/vite-plugin` and place it **before** the React plugin. The ordering matters because the reinspect transform runs as `enforce: 'pre'` and must process source files before React's JSX transform.
+
+    ```ts
+    // vite.config.ts
+    import { defineConfig } from 'vite'
+    import react from '@vitejs/plugin-react'
+    import { reinspectAutoDiscoverPlugin } from 'react-reinspect/vite-plugin'
+
+    export default defineConfig({
+      plugins: [
+        reinspectAutoDiscoverPlugin(),
+        react(),
+      ],
+    })
+    ```
+
+    <Note>
+      The plugin sets `apply: 'serve'`, so it only runs during `vite dev`. Production builds are not affected.
+    </Note>
+  </Step>
+
+  <Step title="Wrap your app root with ReinspectProvider">
+    Mount `ReinspectProvider` at the top of your component tree and gate it to dev mode with `import.meta.env.DEV`.
+
+    ```tsx
+    // src/providers.tsx
+    import { ReinspectProvider, type ReinspectConfig } from 'react-reinspect'
+    import 'react-reinspect/style.css'
+
+    const reinspectConfig: ReinspectConfig = {
+      enabled: import.meta.env.DEV,
+    }
+
+    export function AppProviders({ children }: { children: React.ReactNode }) {
+      return (
+        <ReinspectProvider config={reinspectConfig}>
+          {children}
+        </ReinspectProvider>
+      )
+    }
+    ```
+
+    Then use `AppProviders` in your app entry point:
+
+    ```tsx
+    // src/main.tsx
+    import { StrictMode } from 'react'
+    import { createRoot } from 'react-dom/client'
+    import { AppProviders } from './providers'
+    import App from './App'
+
+    createRoot(document.getElementById('root')!).render(
+      <StrictMode>
+        <AppProviders>
+          <App />
+        </AppProviders>
+      </StrictMode>,
+    )
+    ```
+  </Step>
+
+  <Step title="Start the dev server">
+    ```bash
+    npm run dev
+    # or
+    vite dev
+    ```
+
+    Open your app in the browser. You should see the **Reinspect settings** button. Right-click any component to inspect and edit it live.
+  </Step>
+</Steps>
+
+## Plugin options
+
+`reinspectAutoDiscoverPlugin` accepts an optional `ReinspectAutoDiscoverPluginOptions` object.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `include` | `'first-party' \| 'all'` | `'first-party'` | Which modules to wrap. `'first-party'` targets only files under `src/` (excluding `node_modules`). `'all'` also wraps third-party packages, subject to a built-in skip list for React internals. |
+| `thirdPartyAllowlist` | `readonly string[]` | `[]` | Specific third-party package name patterns to include even when `include` is `'first-party'`. Matched against the full module path using `String.prototype.includes`. |
+
+### Example with options
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { reinspectAutoDiscoverPlugin } from 'react-reinspect/vite-plugin'
+
+export default defineConfig({
+  plugins: [
+    reinspectAutoDiscoverPlugin({
+      include: 'first-party', // 'first-party' | 'all'
+      thirdPartyAllowlist: ['@my-org/ui-components'],
+    }),
+    react(),
+  ],
+})
+```
+
+<Tip>
+  If you use `include: 'all'`, React itself (`react`, `react-dom`, `scheduler`) and Vite internals are always skipped automatically. Use `thirdPartyAllowlist` to opt specific packages in without switching to `'all'`.
+</Tip>

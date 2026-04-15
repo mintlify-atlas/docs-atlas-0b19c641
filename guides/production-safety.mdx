@@ -1,0 +1,106 @@
+---
+title: "Safely gate react-reinspect to development mode only"
+description: "react-reinspect is disabled by default. Build plugins are dev-only, but explicitly gating enabled on a dev environment variable is the recommended practice."
+---
+
+react-reinspect is designed to be zero-cost in production. The `enabled` config option defaults to `false`, so nothing loads unless you explicitly opt in. Build plugins further reinforce this by only running during development. Even so, explicitly gating `enabled` on your environment is the recommended practice — it makes your intent clear and protects against misconfiguration.
+
+## The default: nothing loads without opt-in
+
+If you add `ReinspectProvider` to your app without setting `enabled: true`, no inspector UI, no overlay, and no component tracking code runs. The provider renders its children transparently.
+
+```tsx
+// This is safe in production — enabled defaults to false
+<ReinspectProvider config={{}}>
+  {children}
+</ReinspectProvider>
+```
+
+## Recommended patterns
+
+Gate `enabled` on your build environment so react-reinspect is active only during local development.
+
+<Tabs>
+  <Tab title="Vite">
+    Use `import.meta.env.DEV`, which Vite sets to `true` during `vite dev` and `false` for `vite build`.
+
+    ```tsx
+    import { ReinspectProvider, type ReinspectConfig } from 'react-reinspect'
+    import 'react-reinspect/style.css'
+
+    const config: ReinspectConfig = {
+      enabled: import.meta.env.DEV,
+    }
+
+    export function AppProviders({ children }: { children: React.ReactNode }) {
+      return <ReinspectProvider config={config}>{children}</ReinspectProvider>
+    }
+    ```
+
+    `import.meta.env.DEV` is statically replaced at build time, so the entire react-reinspect code path is tree-shaken out of your production bundle.
+  </Tab>
+  <Tab title="Next.js">
+    Use `process.env.NODE_ENV !== 'production'`, which is `true` in development and `false` in production builds.
+
+    ```tsx
+    import { ReinspectProvider, type ReinspectConfig } from 'react-reinspect'
+    import 'react-reinspect/style.css'
+
+    const config: ReinspectConfig = {
+      enabled: process.env.NODE_ENV !== 'production',
+    }
+
+    export function AppProviders({ children }: { children: React.ReactNode }) {
+      return <ReinspectProvider config={config}>{children}</ReinspectProvider>
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Build plugin safety
+
+The auto-discover build plugins add an extra layer of protection independent of the `enabled` flag.
+
+**Vite plugin:** `reinspectAutoDiscoverPlugin()` sets `apply: 'serve'` internally, which means Vite only runs the plugin during the dev server — never during `vite build`. The transformation that registers components is not present in production bundles.
+
+```ts vite.config.ts
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { reinspectAutoDiscoverPlugin } from 'react-reinspect/vite-plugin'
+
+export default defineConfig({
+  // reinspectAutoDiscoverPlugin only runs during `vite dev`
+  plugins: [reinspectAutoDiscoverPlugin(), react()],
+})
+```
+
+**Next.js plugin:** `withReinspectAutoDiscover` only applies the webpack transform when Next.js is running in development mode (`options.dev === true`). In a production build, the plugin does nothing.
+
+```ts next.config.ts
+import { withReinspectAutoDiscover } from 'react-reinspect/next-plugin'
+
+const nextConfig = {}
+export default withReinspectAutoDiscover(nextConfig)
+```
+
+## The floating toggle
+
+When react-reinspect is enabled, a **Reinspect settings** floating button appears in the corner of your app. The `showFloatingToggle` option defaults to the same value as `enabled`, so the toggle is automatically hidden in production.
+
+If you want to hide the toggle while keeping react-reinspect active — for example, when building a custom inspector control — use `showFloatingToggle: false`. Because `startActive` defaults to `true`, inspection mode begins immediately without requiring any button click:
+
+```tsx
+const config: ReinspectConfig = {
+  enabled: import.meta.env.DEV,
+  showFloatingToggle: false, // hide the floating button
+  startActive: true,         // start in inspect mode immediately
+}
+```
+
+<Warning>
+  Do not set `enableInProduction: true` (if exposed by your plugin configuration) on any public-facing app. The react-reinspect inspector exposes component structure, prop values, and style information that you should not reveal to end users.
+</Warning>
+
+<Note>
+  Even if react-reinspect is accidentally enabled in production, the default `enabled: false` means no code runs. The explicit environment variable gate is a belt-and-suspenders measure, not your only line of defense.
+</Note>

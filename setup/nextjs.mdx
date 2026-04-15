@@ -1,0 +1,157 @@
+---
+title: "Configure react-reinspect with Next.js auto-discovery"
+description: "Wrap next.config.ts with withReinspectAutoDiscover for webpack auto-discovery, or use manual withReinspect wrapping if your dev server runs Turbopack."
+---
+
+Next.js support comes in two flavours depending on which bundler your dev server uses. The **webpack mode** path uses a webpack loader that automatically wraps all your React components at build time — no changes to individual files needed. The **Turbopack mode** path requires manual `withReinspect()` wrapping because Turbopack cannot run the auto-discovery webpack loader.
+
+## Webpack mode (auto-discovery)
+
+<Steps>
+  <Step title="Install react-reinspect">
+    ```bash
+    npm install react-reinspect
+    # or
+    pnpm add react-reinspect
+    # or
+    yarn add react-reinspect
+    ```
+
+    Peer dependencies required: `react >= 18` and `react-dom >= 18`.
+  </Step>
+
+  <Step title="Wrap next.config.ts with withReinspectAutoDiscover">
+    Import `withReinspectAutoDiscover` from `react-reinspect/next-plugin` and wrap your exported Next.js config. The plugin installs a webpack loader that transforms your components during the dev build.
+
+    ```ts
+    // next.config.ts
+    import { withReinspectAutoDiscover } from 'react-reinspect/next-plugin'
+
+    const nextConfig = {}
+    export default withReinspectAutoDiscover(nextConfig)
+    ```
+
+    <Note>
+      By default, the loader only runs when `options.dev === true` and skips server-side rendering passes (`options.isServer !== true`). Production builds are unaffected unless you explicitly set `enableInProduction: true`.
+    </Note>
+  </Step>
+
+  <Step title="Create a client-side Providers component">
+    `ReinspectProvider` must run on the client. In the App Router, create a dedicated `providers.tsx` file with the `'use client'` directive.
+
+    ```tsx
+    // app/providers.tsx
+    'use client'
+    import { ReinspectProvider, type ReinspectConfig } from 'react-reinspect'
+    import 'react-reinspect/style.css'
+
+    const nextReinspectConfig: ReinspectConfig = {
+      enabled: process.env.NODE_ENV !== 'production',
+    }
+
+    export function Providers({ children }: { children: React.ReactNode }) {
+      return (
+        <ReinspectProvider config={nextReinspectConfig}>
+          {children}
+        </ReinspectProvider>
+      )
+    }
+    ```
+
+    <Note>
+      Import `react-reinspect/style.css` inside the `'use client'` component so Next.js includes the stylesheet in the client bundle.
+    </Note>
+  </Step>
+
+  <Step title="Mount Providers in your root layout">
+    Wrap `{children}` with `Providers` in `app/layout.tsx`. Keep `layout.tsx` as a server component — only `providers.tsx` carries the `'use client'` directive.
+
+    ```tsx
+    // app/layout.tsx
+    import { Providers } from './providers'
+
+    export default function RootLayout({ children }: { children: React.ReactNode }) {
+      return (
+        <html lang="en">
+          <body>
+            <Providers>{children}</Providers>
+          </body>
+        </html>
+      )
+    }
+    ```
+  </Step>
+
+  <Step title="Start your dev server">
+    ```bash
+    next dev
+    # or, to be explicit about webpack mode:
+    next dev --webpack
+    ```
+
+    Open your app in the browser. You should see the **Reinspect settings** button. Right-click any component to inspect and edit it live.
+  </Step>
+</Steps>
+
+## Turbopack mode
+
+The auto-discovery webpack loader cannot run under Turbopack. You have two options:
+
+<Tabs>
+  <Tab title="Switch to webpack for dev">
+    Add `--webpack` to your dev script in `package.json`. This disables Turbopack and enables the full auto-discovery transform.
+
+    ```json
+    // package.json
+    {
+      "scripts": {
+        "dev": "next dev --webpack"
+      }
+    }
+    ```
+
+    Then follow the webpack mode steps above. Auto-discovery works as normal.
+  </Tab>
+  <Tab title="Manual wrapping with withReinspect">
+    Keep Turbopack running and wrap individual components yourself using `withReinspect`. This is more work but lets you keep Turbopack's faster startup times.
+
+    ```tsx
+    import { withReinspect } from 'react-reinspect'
+
+    const MyComponent = withReinspect(function MyComponent({ title }: { title: string }) {
+      return <h1>{title}</h1>
+    })
+
+    export default MyComponent
+    ```
+
+    You still need `ReinspectProvider` at the app root — follow steps 3 and 4 of the webpack mode guide to add `app/providers.tsx` and mount it in `app/layout.tsx`.
+  </Tab>
+</Tabs>
+
+## Plugin options
+
+`withReinspectAutoDiscover` accepts an optional `ReinspectNextPluginOptions` object as its second argument.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `includeThirdParty` | `boolean` | `false` | When `true`, the webpack loader also transforms files inside `node_modules`. |
+| `thirdPartyAllowlist` | `readonly string[]` | `[]` | Specific third-party package name patterns to include without enabling `includeThirdParty` globally. Matched against the full module path using `String.prototype.includes`. |
+| `enableInProduction` | `boolean` | `false` | When `true`, the loader also runs during production builds. Not recommended — prefer keeping inspection dev-only. |
+
+### Example with options
+
+```ts
+// next.config.ts
+import { withReinspectAutoDiscover } from 'react-reinspect/next-plugin'
+
+const nextConfig = {}
+export default withReinspectAutoDiscover(nextConfig, {
+  includeThirdParty: false,
+  thirdPartyAllowlist: ['@my-org/ui-components'],
+})
+```
+
+<Warning>
+  Do not set `enableInProduction: true` unless you have a specific reason. The reinspect overlay is intended for development workflows only, and enabling it in production adds unnecessary bundle weight and exposes internal component structure to end users.
+</Warning>

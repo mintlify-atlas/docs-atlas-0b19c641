@@ -1,0 +1,126 @@
+---
+title: "useReinspect() — access Reinspect context in components"
+description: "useReinspect() returns the full ReinspectContextValue, giving you programmatic access to inspector state, overrides, and runtime controls from any component."
+---
+
+`useReinspect()` is a React hook that provides access to the live Reinspect context. Use it to read or control inspector state from inside your own components — for example to build a custom toggle button, respond to inspect mode changes, or read the current style overrides.
+
+## Import
+
+```ts
+import { useReinspect } from 'react-reinspect'
+```
+
+## Function signature
+
+```ts
+function useReinspect(): ReinspectContextValue
+```
+
+## Return type: `ReinspectContextValue`
+
+The hook returns the full context object. The properties most useful to consumers are documented below.
+
+### Core state
+
+<ResponseField name="config" type="ResolvedReinspectConfig">
+  The resolved configuration with all defaults applied. Reflects the `config` prop passed to `ReinspectProvider`, merged with built-in defaults for any omitted fields. Use this to read the effective runtime configuration.
+</ResponseField>
+
+<ResponseField name="isActive" type="boolean">
+  Whether inspect mode is currently active. When `true`, component overlays are visible and components respond to hover and right-click interactions.
+</ResponseField>
+
+<ResponseField name="setIsActive" type="Dispatch<SetStateAction<boolean>>">
+  Programmatically toggle inspect mode on or off. Accepts a boolean or a state updater function, matching the standard React `setState` signature.
+</ResponseField>
+
+<ResponseField name="inspectMode" type="InspectMode">
+  The currently applied inspect mode: `'wrapped'`, `'first-party'`, or `'all'`. This is the committed mode — changes made through the settings panel are staged as pending until applied.
+</ResponseField>
+
+### Render counters
+
+<ResponseField name="renderCounterMode" type="RenderCounterMode">
+  The current render counter display mode: `'off'`, `'attempts'`, `'commits'`, or `'both'`.
+</ResponseField>
+
+<ResponseField name="setRenderCounterMode" type="Dispatch<SetStateAction<RenderCounterMode>>">
+  Change the render counter mode at runtime. The change takes effect immediately across all instrumented components.
+</ResponseField>
+
+<ResponseField name="isRenderCountingEnabledFor" type="(componentName: string) => boolean">
+  Returns `true` if render counting is currently enabled for the named component. Useful when `countRendersForComponents` is set in config and you need to check a specific component programmatically.
+</ResponseField>
+
+### Theme and appearance
+
+<ResponseField name="menuTheme" type="MenuTheme">
+  The current inspector panel theme: `'light'` or `'dark'`.
+</ResponseField>
+
+<ResponseField name="setMenuTheme" type="Dispatch<SetStateAction<MenuTheme>>">
+  Change the inspector panel theme at runtime.
+</ResponseField>
+
+### Style overrides
+
+<ResponseField name="overrides" type="Record<string, ComponentStyleOverrides>">
+  A map of all current style overrides keyed by component instance ID. Each value is a partial record of `EditableStyleProp` to `string | number`. Read this to inspect or serialize the current override state.
+</ResponseField>
+
+<ResponseField name="updateOverride" type="(componentId: string, prop: EditableStyleProp, value: StyleOverrideValue | undefined) => void">
+  Apply or remove a style override for a specific component instance. Pass `undefined` as `value` to clear an override for that prop.
+
+  <Expandable title="Parameters">
+    <ResponseField name="componentId" type="string" required>
+      The unique instance ID of the component to update.
+    </ResponseField>
+    <ResponseField name="prop" type="EditableStyleProp" required>
+      The style prop to set, e.g. `'backgroundColor'`, `'fontSize'`.
+    </ResponseField>
+    <ResponseField name="value" type="string | number | undefined" required>
+      The new value to apply, or `undefined` to remove the override.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Usage example
+
+Building a custom toggle button that activates and deactivates the inspector:
+
+```tsx
+import { useReinspect } from 'react-reinspect'
+
+export function InspectToggle() {
+  const { isActive, setIsActive } = useReinspect()
+
+  return (
+    <button onClick={() => setIsActive((prev) => !prev)}>
+      {isActive ? 'Stop inspecting' : 'Start inspecting'}
+    </button>
+  )
+}
+```
+
+Reading the current theme and switching it:
+
+```tsx
+import { useReinspect } from 'react-reinspect'
+
+export function ThemeSwitcher() {
+  const { menuTheme, setMenuTheme } = useReinspect()
+
+  return (
+    <button onClick={() => setMenuTheme(menuTheme === 'light' ? 'dark' : 'light')}>
+      Switch to {menuTheme === 'light' ? 'dark' : 'light'} theme
+    </button>
+  )
+}
+```
+
+## Notes
+
+<Warning>
+  `useReinspect()` must be called inside a component that is rendered within `ReinspectProvider`. Calling it outside the provider boundary throws: `useReinspect must be used within ReinspectProvider`.
+</Warning>
